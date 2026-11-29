@@ -241,7 +241,7 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
   // stay aligned either way. Per project owner instruction, 2026-10-14
   // ("remove all ntas with 0 population density and the corresponding rows
   // in the other 2 diagrams").
-  const underserved = useMemo(
+  const citywideRecords = useMemo(
     () =>
       (records ?? []).filter(
         (r) =>
@@ -249,10 +249,14 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
           (accessMetric === "travel_time" || r.burden > 0) &&
           typeof r.travelTime === "number" &&
           typeof r.density === "number" &&
-          r.density > 0 &&
-          (borough === null || r.borough === borough)
+          r.density > 0
       ),
-    [records, borough, accessMetric]
+    [records, accessMetric]
+  );
+
+  const underserved = useMemo(
+    () => citywideRecords.filter((r) => borough === null || r.borough === borough),
+    [citywideRecords, borough]
   );
 
   const burdenBars = useMemo(
@@ -277,27 +281,24 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
     setTooltip(null);
   };
 
-  // "xth worst"/"xth largest" -- 1-indexed position in each already
-  // descending-sorted array, since all three already rank worst/largest
-  // first. The NTA name and each ranking are bolded (<strong>), the rest
-  // of the sentence stays regular weight. Per project owner instruction,
-  // 2026-10-14 ("bold these text in the status box... NTA name,
-  // rankings").
+  // Rank burden citywide and within the selected neighborhood's borough,
+  // regardless of the chart's borough filter. Higher burden ranks first.
   const rankSummary = useMemo(() => {
-    if (!selectedNta) return null;
-    const burdenRank = burdenBars.findIndex((b) => b.ntaCode === selectedNta);
-    const travelRank = travelBars.findIndex((b) => b.ntaCode === selectedNta);
-    const densityRank = densityBars.findIndex((b) => b.ntaCode === selectedNta);
-    if (burdenRank === -1 || travelRank === -1 || densityRank === -1) return null;
-    const name = shortenNtaName(burdenBars[burdenRank].name);
+    if (!selectedNta || !burdenBars.some((b) => b.ntaCode === selectedNta)) return null;
+    const ranked = [...citywideRecords].sort((a, b) => (b.burden as number) - (a.burden as number));
+    const citywideRank = ranked.findIndex((r) => r.ntaCode === selectedNta);
+    if (citywideRank === -1) return null;
+    const selected = ranked[citywideRank];
+    const boroughName = BOROUGHS.find((b) => b.value === selected.borough)?.label;
+    if (!boroughName) return null;
+    const boroughRank = ranked.filter((r) => r.borough === selected.borough).findIndex((r) => r.ntaCode === selectedNta);
     return (
       <>
-        <strong>{name}</strong> ranks <strong>{ordinal(burdenRank + 1)}</strong> worst in Access Burden Score,{" "}
-        <strong>{ordinal(travelRank + 1)}</strong> worst in Average Travel time, and{" "}
-        <strong>{ordinal(densityRank + 1)}</strong> largest in population density
+        <strong>{shortenNtaName(selected.name)}</strong> ranks <strong>{ordinal(citywideRank + 1)}</strong> worst citywide and{" "}
+        <strong>{ordinal(boroughRank + 1)}</strong> worst in {boroughName} for Access Burden Score.
       </>
     );
-  }, [selectedNta, burdenBars, travelBars, densityBars]);
+  }, [selectedNta, burdenBars, citywideRecords]);
 
   return (
     <div
