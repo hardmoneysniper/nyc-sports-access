@@ -409,7 +409,7 @@ export default function TravelTimeTab() {
               <Prose style={{ marginTop: 0 }}>
                 Residents at opposite ends of a neighborhood can have very different trips, so a single starting
                 point cannot represent everyone&apos;s access. Each <u>Neighborhood Tabulation Area (NTA)</u> is made
-                up of smaller geographic areas called <u>census tracts</u>. We use each tract&apos;s midpoint as the
+                up of smaller geographic areas called <u>census tracts</u>. We use each tract&apos;s geographic center as the
                 starting point to calculate travel time to the nearest public sports facility. Travel times are
                 computed from{" "}
                 <a
