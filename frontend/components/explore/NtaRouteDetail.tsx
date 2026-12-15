@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Map as MapboxMap, MapLayerMouseEvent, GeoJSONSource } from "mapbox-gl";
+import { routeTransit } from "@/lib/routeTransit";
 import { addFacilityLabels } from "@/lib/facilityLabels";
 import { selectTractRoute } from "@/lib/tractRoute";
 import { withBasePath } from "@/lib/basePath";
@@ -25,7 +26,7 @@ async function readData(path: string, signal: AbortSignal, allowMissing = false)
 
 export default function NtaRouteDetail({ map, ntaCode, sport }: { map: MapboxMap; ntaCode: string; sport: string }) {
   const [totalMinutes, setTotalMinutes] = useState(0);
-  const [activeModes, setActiveModes] = useState<string[]>([]);
+  const [legend, setLegend] = useState<ReturnType<typeof routeTransit>["legend"]>([]);
   const [status, setStatus] = useState("Loading census-tract details…");
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function NtaRouteDetail({ map, ntaCode, sport }: { map: MapboxMap
           clearLabels = null;
           if (selectedTract === geoid) {
             selectedTract = null;
-            setActiveModes([]);
+            setLegend([]);
             (map.getSource(SOURCE_IDS[1]) as GeoJSONSource).setData(empty);
             (map.getSource(SOURCE_IDS[2]) as GeoJSONSource).setData(empty);
             map.setPaintProperty(TRACT_HIT_LAYER, "fill-opacity", TRACT_FILL_OPACITY);
@@ -84,12 +85,13 @@ export default function NtaRouteDetail({ map, ntaCode, sport }: { map: MapboxMap
           selectedTract = geoid;
           const selectedRoutes = selectTractRoute(routes, String(geoid));
           setTotalMinutes(selectedRoutes.features.reduce((sum, feature) => sum + Number(feature.properties?.travel_time ?? 0) + Number(feature.properties?.wait_time ?? 0), 0) / 60);
-          setActiveModes([...new Set(selectedRoutes.features.map((feature) => String(feature.properties?.transport_mode)))]);
+          const transit = routeTransit(selectedRoutes);
+          setLegend(transit.legend);
           const ids = new Set(selectedRoutes.features.map((f) => String(f.properties?.nearest_facility_id)));
           const selectedFacilities: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: destinations.features.filter((f) => ids.has(String(f.properties?.facility_id))) };
           (map.getSource(SOURCE_IDS[1]) as GeoJSONSource).setData(selectedRoutes);
           (map.getSource(SOURCE_IDS[2]) as GeoJSONSource).setData(selectedFacilities);
-          clearLabels = addFacilityLabels(map, selectedFacilities, selectedRoutes);
+          clearLabels = addFacilityLabels(map, selectedFacilities, selectedRoutes, transit.stops);
           map.setPaintProperty(TRACT_HIT_LAYER, "fill-opacity", ["case", ["==", ["get", "GEOID"], geoid], TRACT_FILL_OPACITY, 0]);
           map.setPaintProperty("detail-tract-lines", "line-color", "#bbbbbb");
           map.setFilter("detail-selected-tract-line", ["==", ["get", "GEOID"], geoid]);
@@ -123,12 +125,12 @@ export default function NtaRouteDetail({ map, ntaCode, sport }: { map: MapboxMap
     };
   }, [map, ntaCode, sport]);
 
-  if (!status && activeModes.length === 0) return null;
+  if (!status && legend.length === 0) return null;
   if (!status) return (
     <div aria-label="Route transportation modes" style={{ position: "absolute", top: 68, right: 10, zIndex: 1000, width: "max-content", maxWidth: "calc(100% - 20px)", padding: "12px 16px", background: "#000", border: "1px solid #444", color: "#fff", fontSize: 12 }}>
       <div style={{ marginBottom: 12, fontWeight: 600 }}>Total travel time: {totalMinutes.toFixed(1)} min</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {[{ mode: "TransportMode.WALK", label: "Walk", color: "#ff7f00" }, { mode: "TransportMode.BUS", label: "Bus", color: "#38bdf8" }, { mode: "TransportMode.SUBWAY", label: "Subway", color: "#c084fc" }, { mode: "TransportMode.RAIL", label: "Rail", color: "#facc15" }, { mode: "TransportMode.FERRY", label: "Ferry", color: "#f472b6" }].filter((item) => activeModes.includes(item.mode)).map((item) => (
+      {legend.map((item) => (
         <span key={item.mode} style={{ display: "flex", alignItems: "center", gap: 6 }}><span aria-hidden="true" style={{ width: 18, height: 3, background: item.color }} />{item.label}</span>
       ))}
       </div>
