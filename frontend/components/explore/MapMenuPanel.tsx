@@ -297,13 +297,13 @@ export default function MapMenuPanel({
     >
       <div style={{ width: PANEL_WIDTH, height: "100%", display: "flex", flexDirection: "column" }}>
           <AccordionSection
-            title="Access Burden Score"
+            title="Average Travel Time"
             active={activeSection === "recreation"}
             onActivate={() => setActiveSection("recreation")}
           >
             <DropdownField
               value={sportType}
-              onChange={(value) => { setAccessMetric("burden_index"); onSportTypeChange(value); }}
+              onChange={(value) => { setAccessMetric("travel_time"); onSportTypeChange(value); }}
               options={SPORT_TYPES}
               placeholder="Select sports facility"
             />
@@ -321,7 +321,7 @@ export default function MapMenuPanel({
                 onClick={() => onHighlightPrioritiesChange(!highlightPriorities)}
                 style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: 0, border: 0, background: "none", color: "#fff", textAlign: "left", cursor: sportType ? "pointer" : "not-allowed", fontFamily: "inherit" }}
               >
-                <span style={{ flex: 1, fontSize: 13, fontWeight: 600, lineHeight: 1.45 }}>{accessMetric === "travel_time" ? <>Highlight 10 neighborhoods<br />with longest travel time</> : <>Highlight 10 most<br />underserved neighborhoods</>}</span>
+                <span style={{ flex: 1, fontSize: 13, fontWeight: 600, lineHeight: 1.45 }}>{accessMetric === "travel_time" ? <>Highlight 10 neighborhoods<br />with the longest travel time</> : <>Highlight 10 most<br />underserved neighborhoods</>}</span>
                 <svg
                   aria-hidden="true"
                   width={22}
@@ -360,6 +360,16 @@ export default function MapMenuPanel({
                 </div>
               </div>
             </div>
+            )}
+            {sportType !== null && accessMetric === "travel_time" && (
+              <div style={{ margin: "24px 28px" }}>
+                <p style={{ marginBottom: 13, fontSize: 12, lineHeight: 1.6, color: "#aaa" }}>
+                  Average travel time to the nearest public sports facility by walking and public transit, in minutes.
+                </p>
+                <Link href="/methodology?tab=travel-time" style={{ color: "#fff", fontSize: 13, textDecoration: "underline", textUnderlineOffset: 4 }}>
+                  How we calculate the average travel time
+                </Link>
+              </div>
             )}
             {sportType !== null && accessMetric === "burden_index" && (
               <p style={{ margin: "24px 28px", fontSize: 12, lineHeight: 1.6, color: "#aaa" }}>

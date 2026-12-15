@@ -3,7 +3,7 @@
 import MenuTopBar from "@/components/MenuTopBar";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Map as MapboxMap } from "mapbox-gl";
 import { useSelection, DEMOGRAPHIC_CATEGORIES, SPORT_TYPES, formatDemographicValue } from "@/lib/selectionContext";
 import { BIN_COLORS, BURDEN_BIN_COLORS, BURDEN_SCORE_BIN_EDGES, BURDEN_SCORE_BAND_LABELS, TRAVEL_TIME_BIN_EDGES, TRAVEL_TIME_BAND_LABELS, quantileBinEdges } from "@/lib/colorScale";
@@ -15,6 +15,7 @@ import { withBasePath } from "@/lib/basePath";
 import type { SlotId, MapView, HoverInfo, ClickInfo } from "@/components/InteractiveMap";
 import MapPageSidebar, { SIDEBAR_WIDTH } from "@/components/MapPageSidebar";
 import MapMenuPanel, { PANEL_WIDTH } from "@/components/explore/MapMenuPanel";
+import NtaTooltip from "@/components/explore/NtaTooltip";
 import MapLegend from "@/components/explore/MapLegend";
 import DashboardView from "@/components/explore/DashboardView";
 
@@ -53,63 +54,6 @@ function formatTooltipLines(
   // the precise number. Per project owner instruction, 2026-09-29.
   const burdenLine = `${sportLabel} ${accessMetric === "travel_time" ? "average travel time" : "access burden score"}: ${typeof burdenIndex === "number" ? burdenIndex.toFixed(1) + (accessMetric === "travel_time" ? " min" : "") : "No data"}`;
   return [name, burdenLine];
-}
-
-const TOOLTIP_OFFSET = 14;
-
-function NtaTooltip({ info }: { info: TooltipInfo }) {
-  const elRef = useRef<HTMLDivElement>(null);
-  // Defaults to the cursor's bottom-right, same as before -- corrected to
-  // flip left/up (measured against the map panel's own box, which spans
-  // the full page width for the rightmost panel) whenever the tooltip
-  // would otherwise overflow past where the page clips it with
-  // overflow:hidden. Runs in useLayoutEffect so the flip is applied before
-  // paint, avoiding a visible jump. Per project owner report, 2026-09-28:
-  // hovering rightmost NTAs pushed the tooltip off-screen.
-  const [placement, setPlacement] = useState({ left: info.x + TOOLTIP_OFFSET, top: info.y + TOOLTIP_OFFSET });
-
-  useLayoutEffect(() => {
-    const el = elRef.current;
-    const container = el?.parentElement;
-    if (!el || !container) return;
-    const containerRect = container.getBoundingClientRect();
-
-    let left = info.x + TOOLTIP_OFFSET;
-    if (left + el.offsetWidth > containerRect.width) {
-      left = info.x - TOOLTIP_OFFSET - el.offsetWidth;
-    }
-    let top = info.y + TOOLTIP_OFFSET;
-    if (top + el.offsetHeight > containerRect.height) {
-      top = info.y - TOOLTIP_OFFSET - el.offsetHeight;
-    }
-    setPlacement({ left: Math.max(4, left), top: Math.max(4, top) });
-  }, [info]);
-
-  return (
-    <div
-      ref={elRef}
-      style={{
-        position: "absolute",
-        left: placement.left,
-        top: placement.top,
-        zIndex: 1000,
-        background: "white",
-        color: "#111",
-        padding: "6px 10px",
-        borderRadius: 4,
-        fontSize: 13,
-        pointerEvents: "none",
-        boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {info.lines.map((line, i) => (
-        <div key={i} style={i === 0 ? { fontWeight: 700 } : undefined}>
-          {line}
-        </div>
-      ))}
-    </div>
-  );
 }
 
 export default function ExplorePage() {
@@ -195,7 +139,7 @@ export default function ExplorePage() {
   // the sport pane itself stays blank (baseOnly) until a sport is also
   // picked. Per project owner instruction, 2026-10-05.
   const dualSynced = demographicCategory !== null;
-  const metricUrl = withBasePath(`/data/${accessMetric ?? "burden_index"}.geojson`);
+  const metricUrl = withBasePath(`/data/${accessMetric ?? "travel_time"}.geojson`);
   const showPriorities = highlightPriorities && accessMetric !== null;
   const valueProperty = sportType && accessMetric ? `${accessMetric}_${sportType}` : null;
 

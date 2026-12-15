@@ -6,21 +6,8 @@ import { DropdownField } from "./MapMenuPanel";
 import { useSelection, type DemographicCategoryValue, type SportTypeValue } from "@/lib/selectionContext";
 import BurdenDemographicScatter from "./BurdenDemographicScatter";
 
-// Dashboard view (2D.png) -- toggled via the map page's own "map"/"charts"
-// icon buttons (see app/explore/page.tsx). Three ranked, 1-dimensional bar
-// charts (Access Burden Score, Average Travel Time, Population Density),
-// clicking a bar highlights it and the same NTA's bar in the other two
-// charts while dimming everything else. The master NTA set is every NTA
-// with a positive Access Burden Score (i.e. actually underserved for the
-// current sport), optionally further narrowed to one borough -- either
-// way, all three charts rank that exact same set rather than independently
-// dropping whichever ones happen to be missing their OWN metric, so row
-// counts always match across all three. Per project owner instruction,
-// 2026-10-14 ("Align the NTAs shown in the population density diagram with
-// the other travel times... show all ntas with burden score > 0 and match
-// the ntas being displayed in average travel time and population
-// density"; "bring the borough option back but still keep the amounts
-// aligned").
+// Travel time and population density charts share the same neighborhood set
+// and selection, optionally filtered to a borough.
 
 type BoroughCode = "MN" | "BX" | "BK" | "QN" | "SI";
 
@@ -64,7 +51,7 @@ function ordinal(n: number): string {
   }
 }
 
-type NtaRecord = { ntaCode: string; name: string; borough: BoroughCode | null; density: number | null; burden: number | null; travelTime: number | null };
+type NtaRecord = { ntaCode: string; name: string; borough: BoroughCode | null; density: number | null; travelTime: number | null };
 
 function useNtaData(sportType: SportTypeValue) {
   const [records, setRecords] = useState<NtaRecord[] | null>(null);
@@ -74,16 +61,9 @@ function useNtaData(sportType: SportTypeValue) {
     let cancelled = false;
     Promise.all([
       fetch(withBasePath("/data/demographics.geojson")).then((r) => r.json()),
-      fetch(withBasePath("/data/burden_index.geojson")).then((r) => r.json()),
       fetch(withBasePath("/data/travel_time.geojson")).then((r) => r.json()),
-    ]).then(([demo, burden, travel]: GeoJSON.FeatureCollection[]) => {
+    ]).then(([demo, travel]: GeoJSON.FeatureCollection[]) => {
       if (cancelled) return;
-      const burdenByNta = new Map<string, number | null>();
-      for (const f of burden.features) {
-        const id = f.properties?.NTA2020 as string;
-        const v = f.properties?.[`burden_index_${effectiveSport}`] as number | null | undefined;
-        burdenByNta.set(id, typeof v === "number" ? v : null);
-      }
       const travelByNta = new Map<string, number | null>();
       for (const f of travel.features) {
         const id = f.properties?.NTA2020 as string;
@@ -98,7 +78,6 @@ function useNtaData(sportType: SportTypeValue) {
           name: (f.properties?.NTAName as string) ?? ntaCode,
           borough: boroughOf(ntaCode),
           density: typeof density === "number" ? density : null,
-          burden: burdenByNta.get(ntaCode) ?? null,
           travelTime: travelByNta.get(ntaCode) ?? null,
         };
       });
@@ -211,7 +190,7 @@ export default function DashboardView({
 
   // Both a sport AND a demographic selected -- whichever order they were
   // picked in -- transitions to the burden-score-vs-demographic scatter
-  // instead of the single-sport 3-bar-chart ranking view below. Per
+  // instead of the single-sport two-chart ranking view below. Per
   // project owner instruction, 2026-11-02.
   if (demographicCategory) {
     return <BurdenDemographicScatter sportType={sportType} demographicCategory={demographicCategory} />;
@@ -221,37 +200,21 @@ export default function DashboardView({
 }
 
 function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue }) {
-  const { accessMetric } = useSelection();
   const records = useNtaData(sportType);
   const [borough, setBorough] = useState<BoroughCode | null>(null);
   const [selectedNta, setSelectedNta] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<TooltipState>(null);
 
-  // The master set every chart ranks from: NTAs with a positive Access
-  // Burden Score (burden <= 0 means "at or above expected," not actually
-  // underserved), a non-zero population density (an NTA with 0 density has
-  // no residents to weight a burden score by in the first place -- almost
-  // certainly a park/airport/cemetery-type NTA, not a real neighborhood),
-  // and data present for all three metrics -- a positive burden score is
-  // only computed when both travelTime and density were already available,
-  // so this filter alone is what keeps the three charts' row counts
-  // identical, not three independent per-metric filters -- then optionally
-  // narrowed to one borough, still as a single shared filter feeding all
-  // three charts (not three separate borough filters), so the row counts
-  // stay aligned either way. Per project owner instruction, 2026-10-14
-  // ("remove all ntas with 0 population density and the corresponding rows
-  // in the other 2 diagrams").
+  // Keep both charts aligned using neighborhoods with travel time and residents.
   const citywideRecords = useMemo(
     () =>
       (records ?? []).filter(
         (r) =>
-          typeof r.burden === "number" &&
-          (accessMetric === "travel_time" || r.burden > 0) &&
           typeof r.travelTime === "number" &&
           typeof r.density === "number" &&
           r.density > 0
       ),
-    [records, accessMetric]
+    [records]
   );
 
   const underserved = useMemo(
@@ -259,10 +222,6 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
     [citywideRecords, borough]
   );
 
-  const burdenBars = useMemo(
-    () => underserved.map((r) => ({ ntaCode: r.ntaCode, name: r.name, value: r.burden as number })).sort((a, b) => b.value - a.value),
-    [underserved]
-  );
   const travelBars = useMemo(
     () => underserved.map((r) => ({ ntaCode: r.ntaCode, name: r.name, value: r.travelTime as number })).sort((a, b) => b.value - a.value),
     [underserved]
@@ -281,11 +240,10 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
     setTooltip(null);
   };
 
-  // Rank burden citywide and within the selected neighborhood's borough,
-  // regardless of the chart's borough filter. Higher burden ranks first.
+  // Rank travel time citywide and within the selected neighborhood's borough.
   const rankSummary = useMemo(() => {
-    if (!selectedNta || !burdenBars.some((b) => b.ntaCode === selectedNta)) return null;
-    const ranked = [...citywideRecords].sort((a, b) => (b.burden as number) - (a.burden as number));
+    if (!selectedNta || !travelBars.some((b) => b.ntaCode === selectedNta)) return null;
+    const ranked = [...citywideRecords].sort((a, b) => (b.travelTime as number) - (a.travelTime as number));
     const citywideRank = ranked.findIndex((r) => r.ntaCode === selectedNta);
     if (citywideRank === -1) return null;
     const selected = ranked[citywideRank];
@@ -295,10 +253,10 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
     return (
       <>
         <strong>{shortenNtaName(selected.name)}</strong> ranks <strong>{ordinal(citywideRank + 1)}</strong> worst citywide and{" "}
-        <strong>{ordinal(boroughRank + 1)}</strong> worst in {boroughName} for Access Burden Score.
+        <strong>{ordinal(boroughRank + 1)}</strong> worst in {boroughName} for Average Travel Time.
       </>
     );
-  }, [selectedNta, burdenBars, citywideRecords]);
+  }, [selectedNta, travelBars, citywideRecords]);
 
   return (
     <div
@@ -390,14 +348,6 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
         <>
           <div style={{ display: "flex", gap: 64, marginTop: 48, flexWrap: "wrap" }}>
             <RankedBarChart
-              title="Access Burden Score"
-              bars={burdenBars}
-              selectedNta={selectedNta}
-              formatValue={(v) => v.toFixed(1)}
-              onSelect={handleSelect}
-              onHover={setTooltip}
-            />
-            <RankedBarChart
               title="Average Travel Time"
               bars={travelBars}
               selectedNta={selectedNta}
@@ -418,7 +368,7 @@ function SelectedFacilityDashboard({ sportType }: { sportType: SportTypeValue })
               font size, with a leading asterisk (a footnote, not a lead-in
               sentence). Per project owner instruction, 2026-10-14. */}
           <p style={{ fontSize: 14, color: "#ccc", margin: 0, marginTop: 24 }}>
-            {accessMetric === "burden_index" ? "*Only NTAs with Access Burden Score > 0 are shown here." : "*NTAs with available travel time, burden score, and positive population density are shown here."}
+            *NTAs with available travel time and positive population density are shown here.
           </p>
         </>
       )}

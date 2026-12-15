@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 // Left navigation rail, shared by every page (map + methodology) -- per
@@ -20,19 +21,15 @@ const MENU_FONT_SIZE = 13 * 1.5;
 export const SIDEBAR_WIDTH = 46;
 const ANIMATION_MS = 320;
 
-type NavId = "data" | "about" | "methodology";
-
 function SidebarNavItem({
   label,
   active,
-  onClick,
   href,
   padding,
 }: {
   label: string;
   active: boolean;
-  onClick?: () => void;
-  href?: string;
+  href: string;
   padding: string;
 }) {
   // Starts off-screen right (translateX 100%) and slides to 0% once
@@ -64,23 +61,11 @@ function SidebarNavItem({
   }, [active]);
 
   const isFilled = (active && entered) || hovered;
-  const router = useRouter();
-
-  // Navigation goes through router.push (not a <Link> wrapper) so every
-  // nav item -- Data, About, Methodology -- renders the exact same DOM
-  // structure with no extra wrapping element around any one of them. A
-  // <Link>-wrapped item previously sat slightly off from the others even
-  // with display:"contents" applied; identical markup is what actually
-  // guarantees Data and Methodology align on the same vertical axis. Per
-  // project owner instruction, 2026-09-28.
-  const handleClick = () => {
-    onClick?.();
-    if (href) router.push(href);
-  };
 
   return (
-    <div
-      onClick={handleClick}
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -92,7 +77,7 @@ function SidebarNavItem({
         alignItems: "center",
         justifyContent: "center",
         padding,
-        cursor: "pointer",
+        flexShrink: 0,
       }}
     >
       <div
@@ -126,21 +111,19 @@ function SidebarNavItem({
       >
         {label}
       </span>
-    </div>
+    </Link>
   );
 }
 
 export default function MapPageSidebar() {
   const pathname = usePathname();
-  const routeTab: NavId = pathname?.startsWith("/methodology") ? "methodology" : "data";
-  const [aboutActive, setAboutActive] = useState(false);
-  const activeTab: NavId = aboutActive ? "about" : routeTab;
-
   return (
     <nav
       style={{
         flex: `0 0 ${SIDEBAR_WIDTH}px`,
         height: "100%",
+        overflowY: "auto",
+        scrollbarWidth: "none",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -151,30 +134,11 @@ export default function MapPageSidebar() {
         borderRight: "3px solid #fff",
       }}
     >
-      <SidebarNavItem
-        label="Data"
-        active={activeTab === "data"}
-        padding="54px 8px"
-        href="/explore"
-        onClick={() => setAboutActive(false)}
-      />
+      <SidebarNavItem label="Data" active={pathname === "/explore"} href="/explore" padding="min(30px, 4vh) 8px" />
+      <SidebarNavItem label="Use Case" active={pathname === "/use-cases"} href="/use-cases" padding="min(30px, 4vh) 8px" />
       <div style={{ flex: 1 }} />
-      <SidebarNavItem
-        label="Mission"
-        active={activeTab === "about"}
-        padding="30px 8px"
-        href="/"
-        onClick={() => setAboutActive(true)}
-      />
-      <div style={{ flex: "0 0 56px" }} />
-      <SidebarNavItem
-        label="Learn More"
-        active={activeTab === "methodology"}
-        padding="30px 8px"
-        href="/methodology"
-        onClick={() => setAboutActive(false)}
-      />
-      <div style={{ flex: "0 0 48px" }} />
+      <SidebarNavItem label="Mission" active={pathname === "/"} href="/" padding="min(30px, 4vh) 8px" />
+      <SidebarNavItem label="Learn More" active={pathname === "/methodology"} href="/methodology" padding="min(30px, 4vh) 8px" />
     </nav>
   );
 }

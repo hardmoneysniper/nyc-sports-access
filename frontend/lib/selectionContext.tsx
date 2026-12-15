@@ -2,16 +2,7 @@
 
 import { createContext, useContext, useState, ReactNode } from "react";
 
-// Narrowed down from the original 6 race/ethnicity + immigrant categories
-// to just immigrant/foreign-born plus 5 new ones, ranked in this order:
-// identity (immigrant), economic hardship (poverty, income), transit
-// dependency (vehicle access -- the one most directly tied to this
-// project's own subject matter), then the two age groups most sensitive
-// to a given travel time (youth, seniors). Per project owner instruction,
-// 2026-11-09. `unit` drives how each category's values are scaled/
-// formatted on the map legend and the burden/demographic scatter (see
-// formatDemographicValue below) -- every category here is a percentage
-// except median_household_income, a dollar figure.
+// Units control demographic values in map tooltips, legends, and charts.
 export const DEMOGRAPHIC_CATEGORIES = [
   { value: "pct_immigrant", label: "Immigrant / foreign-born", unit: "percent" },
   { value: "pct_poverty", label: "Poverty rate", unit: "percent" },
@@ -19,11 +10,13 @@ export const DEMOGRAPHIC_CATEGORIES = [
   { value: "pct_no_vehicle", label: "No vehicle access", unit: "percent" },
   { value: "pct_youth", label: "Youth (under 18)", unit: "percent" },
   { value: "pct_senior", label: "Seniors (65+)", unit: "percent" },
+  { value: "density", label: "Population density", unit: "density" },
 ] as const;
 
 export type DemographicUnit = (typeof DEMOGRAPHIC_CATEGORIES)[number]["unit"];
 
 export function formatDemographicValue(value: number, unit: DemographicUnit): string {
+  if (unit === "density") return `${Math.round(value).toLocaleString()} people/mi²`;
   return unit === "currency" ? `$${Math.round(value).toLocaleString()}` : `${value.toFixed(1)}%`;
 }
 
@@ -91,7 +84,7 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   // state. Per project owner instruction, 2026-10-08 ("the default...
   // should be nothing is selected").
   const [demographicCategory, setDemographicCategory] = useState<DemographicCategory | null>(null);
-  const [accessMetric, setAccessMetric] = useState<AccessMetric | null>("burden_index");
+  const [accessMetric, setAccessMetric] = useState<AccessMetric | null>("travel_time");
   const [sportType, setSportType] = useState<SportType | null>(null);
 
   return (

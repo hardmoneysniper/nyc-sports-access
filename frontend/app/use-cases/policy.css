@@ -1,0 +1,52 @@
+.policy { display:flex; height:100dvh; background:black; color:white }
+.policy-body { display:flex; flex:1; min-width:0 }
+.policy aside { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#555 #000; border-right:1px solid #333; background:#000 }
+.policy header { padding:24px 0 0 }
+.policy h1 { font-size:20px; margin:0 28px 24px }
+.policy section { padding:24px 28px 40px }
+.policy h2 { font-size:16px; line-height:1.3 }
+.policy p { margin:9px 0 13px; font-size:13px; line-height:1.55; color:#bbb }
+.policy section a { font-size:13px; text-decoration:underline; text-underline-offset:4px }
+.policy .policy-menu { flex-shrink:0; min-width:0; overflow-x:hidden; transition:flex-basis 300ms ease }
+.policy .policy-menu[inert] { border:0; overflow:hidden }
+.policy-map { container-type:inline-size; position:relative; min-width:0; flex:1; overflow:hidden }
+@container (max-width:420px) {
+  .policy-legend { position:absolute; top:32px; right:0 }
+}
+.policy .policy-rankings {
+  flex:0 0 clamp(260px, 22vw, 320px);
+  display:flex;
+  flex-direction:column;
+  border-left:1px solid #333;
+  border-right:0;
+  padding:0 18px;
+}
+.policy-rankings h2 { font-size:19px }
+.policy-rankings .rank-scroll { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#555 #000 }
+.policy-rankings table { width:100%; border-spacing:0; font-size:13px; line-height:1.4; font-variant-numeric:tabular-nums }
+.policy-rankings th { position:sticky; top:0; background:#000; font-size:12px; font-weight:400; color:#aaa }
+.policy-rankings :is(th,td) { text-align:left; vertical-align:top; padding:12px 4px; border-bottom:1px solid #333 }
+.policy-rankings :is(th,td):last-child { text-align:right }
+.policy-rankings td:first-child { color:#bbb }
+.policy-rankings td:nth-child(2) { overflow-wrap:anywhere }
+.policy-rankings td:last-child { color:#f5c65d; font-weight:bold }
+.policy-rankings tbody tr { cursor:pointer; scroll-margin-top:44px }
+.policy-rankings button { background:none; border:0; color:inherit; font:inherit; text-align:left; cursor:pointer }
+.policy-rankings tr[data-active=true] { background:#292929 }
+.policy-rankings tr[data-selected=true] { background:#392e16; color:#f5c65d }
+.policy-rankings tr[data-selected=true] td:first-child { color:inherit }
+@media(max-width:960px) {
+  .policy .policy-menu[inert] { display:none }
+  .policy-menu[inert] ~ .policy-rankings { grid-column:1 / -1 }
+  .policy-body { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:52% 48% }
+  .policy-map { grid-area:1 / 1 / 2 / 3 }
+  .policy aside { min-width:0; border-top:1px solid #333 }
+  .policy header { padding:12px 0 0 }
+  .policy section { padding:12px 28px 32px }
+}
+@media(max-width:620px) {
+  .policy-body { display:flex; flex-direction:column; overflow-y:auto }
+  .policy-body > aside:first-child { flex:0 0 auto !important }
+  .policy-map { flex:0 0 46dvh }
+  .policy .policy-rankings { flex:0 0 60dvh }
+}

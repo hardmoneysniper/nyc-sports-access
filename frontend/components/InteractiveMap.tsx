@@ -84,6 +84,7 @@ type Props = {
   // value, not a special case. Per project owner instruction, 2026-09-29.
   colorMode?: "quantile" | "positiveQuantile";
   onMapReady?: (slot: SlotId, map: MapboxMap | null) => void;
+  onDataReady?: (data: GeoJSON.FeatureCollection) => void;
   onFeatureIdsReady?: (slot: SlotId, ntaCodes: string[]) => void;
   onHover?: (slot: SlotId, info: HoverInfo | null) => void;
   onNtaClick?: (slot: SlotId, info: ClickInfo) => void;
@@ -169,6 +170,7 @@ export default function InteractiveMap({
   colorMode = "quantile",
   onMapReady,
   onFeatureIdsReady,
+  onDataReady,
   onHover,
   onNtaClick,
   baseOnly,
@@ -201,9 +203,9 @@ export default function InteractiveMap({
     coloringRef.current = { valueProperty, binEdges, colorMode, baseOnly, highlightPriorities };
   }, [valueProperty, binEdges, colorMode, baseOnly, highlightPriorities]);
 
-  const callbacksRef = useRef({ onMapReady, onFeatureIdsReady, onHover, onNtaClick });
+  const callbacksRef = useRef({ onMapReady, onFeatureIdsReady, onDataReady, onHover, onNtaClick });
   useEffect(() => {
-    callbacksRef.current = { onMapReady, onFeatureIdsReady, onHover, onNtaClick };
+    callbacksRef.current = { onMapReady, onFeatureIdsReady, onDataReady, onHover, onNtaClick };
   });
 
   useEffect(() => {
@@ -332,7 +334,7 @@ export default function InteractiveMap({
         // is what tells the user there's nothing there, so the cursor
         // shouldn't promise a click will do anything. Per project owner
         // instruction, 2026-09-27.
-        map.getCanvas().style.cursor = props._noData || (coloringRef.current.highlightPriorities && !props._priority) ? "" : "pointer";
+        map.getCanvas().style.cursor = !callbacksRef.current.onNtaClick || props._noData || (coloringRef.current.highlightPriorities && !props._priority) ? "" : "pointer";
         const rect = containerRef.current!.getBoundingClientRect();
         callbacksRef.current.onHover?.(slot, {
           ntaCode: props.NTA2020,
@@ -348,6 +350,7 @@ export default function InteractiveMap({
       });
 
       map.on("click", NTA_FILL_LAYER_ID, (e) => {
+        if (!callbacksRef.current.onNtaClick) return;
         // Tract clicks belong to the detailed view, not the NTA zoom toggle.
         if (map.getLayer("detail-tract-hit") && map.queryRenderedFeatures(e.point, { layers: ["detail-tract-hit"] }).length) return;
         const { valueProperty: curVp, binEdges: curBe } = coloringRef.current;
@@ -381,6 +384,7 @@ export default function InteractiveMap({
     ]).then(([data, boundsData]) => {
       if (cancelled) return;
       rawGeojsonRef.current = data;
+      callbacksRef.current.onDataReady?.(data);
       boundsGeojsonRef.current = boundsData;
       callbacksRef.current.onFeatureIdsReady?.(
         slot,

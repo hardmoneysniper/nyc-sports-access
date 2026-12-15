@@ -311,7 +311,7 @@ export default function BurdenDemographicScatter({
         <Scatter
           key={`${sportType}-${demographicCategory}-${accessMetric}`}
           points={points}
-          xLabel={`${demographicLabel}${demographicUnit === "currency" ? " ($)" : " (%)"}`}
+          xLabel={`${demographicLabel}${demographicUnit === "currency" ? " ($)" : demographicUnit === "density" ? " (people/mi²)" : " (%)"}`}
           yLabel={accessMetric === "travel_time" ? "Average Travel Time (minutes)" : metricLabel}
           unit={demographicUnit}
           selectedBorough={selectedBorough}
