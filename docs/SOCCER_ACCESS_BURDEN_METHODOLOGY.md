@@ -12,10 +12,12 @@ Produce a defensible, ranked shortlist of NTAs to flag to policymakers for the a
 
 | Source | Fields used |
 |---|---|
-| `data/processed/nta_output.geojson` | `NTA2020`, `NTAName`, `total_population`, `geometry` (geometry only for the area/density computation, §3) |
+| `data/processed/nta_output.geojson` | `NTA2020`, `NTAName`, `NTAType`, `total_population`, `geometry` (geometry only for the area/density computation, §3) |
 | `data/processed/nta_output_combined_time.csv` | `NTA2020`, `travel_time_soccer` (weekday-frequency-weighted combined value, §8 of METHODOLOGY.md) |
 
-Merged on `NTA2020` (inner join, 262 NTAs). NTAs with missing `travel_time_soccer` (unreachable in every window, §11 of METHODOLOGY.md) or zero/missing `total_population` (parks, cemeteries, airports — no residents to be underserved) are dropped, leaving **214 NTAs**.
+Merged on `NTA2020` (inner join, 262 NTAs). Only NYC DCP's **residential** NTAs (`NTAType == "0"`, 197 of 262, the smallest with ~14,000 residents) are kept; NTAs with missing `travel_time_soccer` (unreachable in every window, §11 of METHODOLOGY.md) or zero/missing `total_population` are also dropped, leaving **197 NTAs**.
+
+Revised 2026-12-15: this previously kept every NTA with any population (214). That included 17 non-residential NTAs — parks, cemeteries, military land, Rikers Island, Randall's Island — with 12 to 2,950 residents. Their densities (as low as 7 people per sq mi) sat far out on the log-density axis and flattened the line for every other NTA: soccer's slope went from −3.80 to −8.40 once they were removed. Non-residential NTAs now receive no burden score at all. The same rule applies to every sport in `export_dashboard_data.py` (`RESIDENTIAL_NTA_TYPE`).
 
 ## 3. Step 1 — Citywide expectation (regression)
 
@@ -27,7 +29,7 @@ density = total_population / area_sqmi
 predicted_travel_time = intercept + slope × log(density)
 ```
 
-**Why density instead of population for this step**: travel time is fundamentally a spatial/geometric quantity, and density (people per square mile) captures urban form and geographic spread directly, while raw population conflates headcount with however large or small an NTA's land area happens to be — two NTAs can share a population but differ hugely in area, and only density sees that. Tested empirically against this same data: `log(density)` gives **r² = 0.41**, nearly double `log(population)`'s r² = 0.23. `log(·)` is used (for both) because the underlying quantity is right-skewed across NTAs; fitting on the raw value lets a handful of extreme NTAs dominate the line.
+**Why density instead of population for this step**: travel time is fundamentally a spatial/geometric quantity, and density (people per square mile) captures urban form and geographic spread directly, while raw population conflates headcount with however large or small an NTA's land area happens to be — two NTAs can share a population but differ hugely in area, and only density sees that. Tested empirically against this same data: `log(density)` gives **r² = 0.47**, versus `log(population)`'s r² = 0.08 (residential NTAs only, 2026-12-15; the original 2026-09-29 comparison, before non-residential NTAs were excluded, was 0.41 vs 0.23 — most of population's apparent fit came from the near-empty parkland NTAs). `log(·)` is used (for both) because the underlying quantity is right-skewed across NTAs; fitting on the raw value lets a handful of extreme NTAs dominate the line.
 
 The fitted slope, its p-value, and r² are the direct answer to "does density predict access?" — this is the citywide claim, expressed as one model instead of a bare correlation coefficient, chosen specifically because its residuals (§4) are also the input to the ranking (§5). One model produces both halves of the story.
 
@@ -56,15 +58,16 @@ Negative residuals are clipped to zero — only underperforming NTAs are ranked.
 
 | Stat | Value |
 |---|---|
-| n | 214 NTAs |
-| slope | −3.80 min per unit log(density) |
-| r | −0.64 |
-| r² | 0.41 |
-| p-value | 3.3e-26 |
+| n | 197 residential NTAs |
+| intercept | 110.37 min |
+| slope | −8.40 min per unit log(density) (≈ 5.8 min shorter per doubling of density) |
+| r | −0.68 |
+| r² | 0.47 |
+| p-value | 1.9e-28 |
 
-**Read carefully**: the correlation is negative and significant — denser NTAs are, on average, associated with *shorter* travel time (better access). Density explains a real, moderate share of the variance — this is a stronger relationship than population alone showed (r²=0.23), so the "surprising, no relationship" framing is weaker here than it was for population; what's still true, and should be the framing used on the statement page:
+**Read carefully**: the correlation is negative and significant — denser NTAs are, on average, associated with *shorter* travel time (better access). Density explains a real, moderate share of the variance — a much stronger relationship than population alone shows (r²=0.08), so the "surprising, no relationship" framing applies to population, not density; what's still true, and should be the framing used on the statement page:
 
-- Density explains only 41% of the variance in soccer access citywide — the majority (59%) of what determines access has nothing to do with how dense a neighborhood is.
+- Density explains only 47% of the variance in soccer access citywide — the majority (53%) of what determines access has nothing to do with how dense a neighborhood is.
 - The top-ranked NTAs by burden score (§8) include several of the city's larger neighborhoods (90,000–100,000 residents: Forest Hills, Borough Park, Elmhurst) with access far worse than equally-dense NTAs typically get — concrete counterexamples, even controlling for density.
 
 ## 7. Why not travel_time ÷ population?

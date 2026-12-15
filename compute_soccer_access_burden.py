@@ -16,6 +16,7 @@ import pandas as pd
 from dotenv import load_dotenv
 from scipy import stats
 
+from export_dashboard_data import RESIDENTIAL_NTA_TYPE
 from pipeline import config
 
 load_dotenv()
@@ -26,18 +27,20 @@ SQFT_PER_SQMI = 5280**2
 
 def load_population_and_travel_time() -> gpd.GeoDataFrame:
     nta = gpd.read_file(config.PROCESSED_DIR / "nta_output.geojson")[
-        ["NTA2020", "NTAName", "total_population", "geometry"]
+        ["NTA2020", "NTAName", "NTAType", "total_population", "geometry"]
     ]
     times = pd.read_csv(config.PROCESSED_DIR / "nta_output_combined_time.csv")[
         ["NTA2020", "travel_time_soccer"]
     ]
     df = nta.merge(times, on="NTA2020", how="inner")
 
-    # Drop NTAs with no resident population (parks, cemeteries, airports,
-    # etc.) -- log(density) is undefined for them and they have no
-    # "burden" to weight since nobody lives there to be underserved.
+    # Keep only NYC DCP's residential NTAs (see RESIDENTIAL_NTA_TYPE) --
+    # parks, cemeteries, airports, Rikers Island, etc. either have no
+    # residents (log(density) undefined) or so few that they'd distort the
+    # citywide fit. Same rule as export_dashboard_data's dashboard scores,
+    # so the two never disagree.
     df = df.dropna(subset=["travel_time_soccer", "total_population"])
-    df = df[df["total_population"] > 0].copy()
+    df = df[(df["total_population"] > 0) & (df["NTAType"] == RESIDENTIAL_NTA_TYPE)].copy()
 
     # EPSG:2263 (feet) is this pipeline's standard projected CRS (see
     # docs/METHODOLOGY.md) -- used only for this area computation, not for
@@ -53,7 +56,8 @@ def compute_burden_scores(df: gpd.GeoDataFrame) -> tuple[gpd.GeoDataFrame, dict]
     # Density (population per sq mi), not raw population, is the
     # regression predictor -- travel time is fundamentally spatial, and
     # density explains far more of its variance (verified empirically,
-    # 2026-09-29: log(density) r^2=0.41 vs log(population) r^2=0.23 here).
+    # 2026-09-29: log(density) r^2=0.41 vs log(population) r^2=0.23 here;
+    # re-verified 2026-12-15 on residential NTAs only: 0.47 vs 0.08).
     # Two NTAs can share a population but differ hugely in land area, and
     # only density sees that. The burden score below is still weighted by
     # RAW population, not density: weighting represents how many actual

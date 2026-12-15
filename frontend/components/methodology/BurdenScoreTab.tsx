@@ -10,12 +10,19 @@ import { useAutoLoop } from "./useAutoLoop";
 
 const REGRESSION_SCENE_COUNT = 5;
 
-// Regression coefficients computed by export_burden_index() (soccer, as of
-// 2026-09-29: log(density) r^2=0.41). Hardcoded here rather than exported
-// as their own data file -- these are 2 fixed scalars for one fixed worked
-// example (Elmhurst/soccer), not worth a new pipeline export.
-const SLOPE = -3.801052455527018;
-const INTERCEPT = 61.468314825924935;
+// Regression coefficients computed by export_burden_index() (soccer,
+// residential NTAs only, as of 2026-12-15: log(density) r^2=0.47).
+// Hardcoded here rather than exported as their own data file -- these are
+// 2 fixed scalars for one fixed worked example (Elmhurst/soccer), not
+// worth a new pipeline export. Rerun export_dashboard_data.py and update
+// these if the fit changes.
+const SLOPE = -8.400828512805175;
+const INTERCEPT = 110.37437599682008;
+
+// NYC DCP's NTAType code for residential NTAs -- the only ones the burden
+// regression is fit on (see RESIDENTIAL_NTA_TYPE in export_dashboard_data.py),
+// so the chart plots exactly the points behind the line.
+const RESIDENTIAL_NTA_TYPE = "0";
 
 const ELMHURST_ID = "QN0401";
 // Internal SVG coordinate system only -- the rendered size is controlled
@@ -50,6 +57,7 @@ function useRegressionData() {
         const density = f.properties?.density as number | null | undefined;
         const population = f.properties?.total_population as number | null | undefined;
         const travelTime = travelById.get(id);
+        if (f.properties?.NTAType !== RESIDENTIAL_NTA_TYPE) continue;
         if (typeof density === "number" && density > 0 && typeof population === "number" && typeof travelTime === "number") {
           rows.push({ id, name: (f.properties?.NTAName as string) ?? id, density, population, travelTime });
         }
@@ -171,7 +179,7 @@ export default function BurdenScoreTab() {
               ),
             ]}
             captions={[
-              "Every neighborhood's soccer travel time, plotted against its population density.",
+              "Every residential neighborhood's soccer travel time, plotted against its population density.",
               "A fitted line gives the expected travel time at any density.",
               "One neighborhood, Elmhurst, highlighted.",
               "Isolating Elmhurst's actual travel time.",
@@ -183,9 +191,10 @@ export default function BurdenScoreTab() {
               travel time to the nearest public sports facility.
             </Prose>
             <Prose>
-              For each sport, we plot NYC neighborhoods&apos; average travel times against the logarithm of their
+              For each sport, we plot NYC residential neighborhoods&apos; average travel times against the logarithm of their
               population densities. Taking the logarithm compresses density&apos;s wide range. Each dot in the chart
-              represents a neighborhood.
+              represents a residential neighborhood. Parks, cemeteries, airports, and other areas the city classifies as
+              non-residential are left out, since the few people counted there would distort the citywide pattern.
             </Prose>
             <Prose>
               We use linear regression to calculate the white line, minimizing the sum of squared vertical distances
@@ -193,7 +202,7 @@ export default function BurdenScoreTab() {
               population density, based on the citywide pattern.
             </Prose>
             <div style={{ fontSize: 20, color: "#fff", margin: "52px 0" }}>
-              Expected Travel Time = 61.47 − 3.80 × ln(density)
+              Expected Travel Time = 110.37 − 8.40 × ln(density)
             </div>
             <Prose>
               Take Elmhurst, for example. With a population density of {Math.round(elmhurst.density).toLocaleString()}{" "}

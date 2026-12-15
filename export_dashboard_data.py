@@ -67,6 +67,17 @@ DEMOGRAPHIC_COLUMNS = [
     "pct_no_vehicle", "pct_youth", "pct_senior",
 ]
 
+# NYC DCP's own NTA classification (the NTAType field of the NTA 2020
+# boundary file): "0" is a residential NTA (197 of 262, the smallest with
+# ~14,000 residents); every other code is a park, cemetery, airport, Rikers
+# Island, or other special area. Only residential NTAs are fit and scored
+# by the access burden regression: the non-residential ones that have any
+# Census population at all (as few as 12 people, plus Rikers Island's
+# incarcerated population) sit far out on the log-density axis and were
+# flattening the citywide line for every other NTA. Per project owner
+# instruction, 2026-12-15.
+RESIDENTIAL_NTA_TYPE = "0"
+
 
 def _nta_density(gdf: gpd.GeoDataFrame) -> pd.Series:
     """People per square mile, per NTA -- EPSG:2263 (feet) is this
@@ -84,7 +95,9 @@ def _nta_density(gdf: gpd.GeoDataFrame) -> pd.Series:
 def export_demographics():
     nta = gpd.read_file(config.PROCESSED_DIR / "nta_output.geojson")
     nta["density"] = _nta_density(nta)
-    trimmed = nta[["NTA2020", "NTAName", "total_population", "density"] + DEMOGRAPHIC_COLUMNS + ["geometry"]]
+    # NTAType rides along so the methodology page's regression chart can
+    # plot exactly the residential NTAs the burden fit uses.
+    trimmed = nta[["NTA2020", "NTAName", "NTAType", "total_population", "density"] + DEMOGRAPHIC_COLUMNS + ["geometry"]]
     output_path = OUTPUT_DIR / "demographics.geojson"
     trimmed.to_file(output_path, driver="GeoJSON")
     print(f"Wrote {output_path} ({len(trimmed)} NTAs)")
@@ -121,7 +134,7 @@ def _load_merged_with_travel_time() -> pd.DataFrame:
     export_burden_index() and _compute_burden_indices(), so the two never
     build this join two different ways.
     """
-    nta = gpd.read_file(config.PROCESSED_DIR / "nta_output.geojson")[["NTA2020", "NTAName", "total_population", "geometry"]]
+    nta = gpd.read_file(config.PROCESSED_DIR / "nta_output.geojson")[["NTA2020", "NTAName", "NTAType", "total_population", "geometry"]]
     times = pd.read_csv(config.PROCESSED_DIR / "nta_output_combined_time.csv")
     merged = nta.merge(times.drop(columns=["NTAName"]), on="NTA2020", how="left")
     for group, members in config.SPORT_TYPE_GROUPS.items():
@@ -157,16 +170,18 @@ def _compute_residuals(merged: pd.DataFrame) -> dict[str, pd.Series]:
     NTA2020) so callers can align it against any of merged's other columns
     (e.g. a demographic pct_* column) positionally without a re-merge. NaN
     wherever the sport's travel time or the NTA's population/area itself is
-    missing/zero (regression fit only on the valid subset, per sport, since
-    different sports have different unreachable NTAs).
+    missing/zero, or the NTA isn't residential (RESIDENTIAL_NTA_TYPE) --
+    regression fit only on the valid subset, per sport, since different
+    sports have different unreachable NTAs.
     """
     log_density = np.log(_nta_density(merged).clip(lower=1e-6))
     has_population = merged["total_population"] > 0
+    is_residential = merged["NTAType"] == RESIDENTIAL_NTA_TYPE
 
     residual_by_group: dict[str, pd.Series] = {}
     for group in config.SPORT_TYPE_GROUPS:
         tt_col = f"travel_time_{group}"
-        valid = has_population & merged[tt_col].notna()
+        valid = has_population & is_residential & merged[tt_col].notna()
         if valid.sum() < 10:
             residual_by_group[group] = pd.Series(float("nan"), index=merged.index)
             continue
