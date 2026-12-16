@@ -135,7 +135,7 @@ export default function MapPageSidebar() {
       }}
     >
       <SidebarNavItem label="Data" active={pathname === "/explore"} href="/explore" padding="min(30px, 4vh) 8px" />
-      <SidebarNavItem label="Use Case" active={pathname === "/use-cases"} href="/use-cases" padding="min(30px, 4vh) 8px" />
+      <SidebarNavItem label="Burden Score" active={pathname === "/use-cases"} href="/use-cases" padding="min(30px, 4vh) 8px" />
       <div style={{ flex: 1 }} />
       <SidebarNavItem label="Mission" active={pathname === "/"} href="/" padding="min(30px, 4vh) 8px" />
       <SidebarNavItem label="Learn More" active={pathname === "/methodology"} href="/methodology" padding="min(30px, 4vh) 8px" />
