@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { withBasePath } from "@/lib/basePath";
+import StoryMap from "@/components/StoryMap";
 
 const SPORT_WORDS = ["soccer field?", "basketball court?", "tennis court?", "baseball field?", "running track?"];
 const HEADING_PREFIX = "How close is the ";
@@ -138,23 +139,43 @@ function ImageCarousel() {
   );
 }
 
-// Each scrolled-to statement, two lines (headline + supporting line).
-const STORY_STEPS: { headline: string; body: string }[] = [
+type StoryStep = {
+  headline: string;
+  body: ReactNode;
+  quote?: { text: string; speaker: string; source: string; year: number };
+};
+
+const STORY_STEPS: StoryStep[] = [
   {
-    headline: "Denser neighborhoods should mean shorter trips to play.",
-    body: "Where more people live close together, public sports facilities should be located nearby so residents can reach them in less time.",
+    headline: "New Yorkers are finding creative ways to engage in the sport they love.",
+    body: "Across the city, organizations and communities are transforming streets, playgrounds, and other public spaces into makeshift spaces to play.",
   },
   {
-    headline: "But that’s not always what we found.",
-    body: "Across New York City, some neighborhoods face longer trips to public sports facilities than expected for their population density.",
+    headline: "For many, these spaces are also where communities form.",
+    body: "For generations, Latin American immigrants have gathered on Sundays at Flushing Meadows Corona Park in Queens to play soccer, catch up with friends, and welcome newcomers.",
+    quote: {
+      text: "It is not just playing the game — it is watching from the sidelines, where we make friends. It helps us create a community.",
+      speaker: "Luis Leal",
+      source: "The New York Times",
+      year: 2024,
+    },
   },
   {
-    headline: "Who is affected by these longer trips?",
-    body: "We identified neighborhoods where access falls short of what is expected, and look at who lives in those neighborhoods (including immigrant and lower-income communities.)",
+    headline: "But how far do New Yorkers have to travel to find these spaces?",
+    body: (
+      <>
+        According to{" "}
+        <a href="https://www.tpl.org/city/new-york-new-york" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>
+          ParkServe
+        </a>
+        , 99% of New Yorkers live within a 10-minute walk of a park. That figure doesn’t tell us how long it takes
+        to reach a soccer field or volleyball court.
+      </>
+    ),
   },
   {
-    headline: "That can help show where investment is needed.",
-    body: "",
+    headline: "We wanted to understand how access varies across the city.",
+    body: "For six different sports, we estimated the average time it takes to reach the nearest public field or court on foot or by public transit in each NYC neighborhood.",
   },
 ];
 
@@ -169,46 +190,103 @@ const STORY_STEPS: { headline: string; body: string }[] = [
 // section ever showed, with a black remainder underneath). Rebuilt to
 // match their actual, much simpler structure. Per project owner
 // instruction, 2026-09-28.
-function StorySection({ headline, body, isLast }: { headline: string; body: string; isLast?: boolean }) {
+function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, mapCue, blackBackground, quoteImage, bodyImage }: StoryStep & { isLast?: boolean; zoomCue?: "start" | "end"; isCaseStudy?: boolean; mapCue?: string; blackBackground?: boolean; quoteImage?: string; bodyImage?: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.5 });
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.25 });
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const text = textRef.current;
+    if (!text) return;
+    let frame = 0;
+    const updateFade = () => {
+      frame = 0;
+      const bottom = text.getBoundingClientRect().bottom;
+      const fadeDistance = Math.min(140, window.innerHeight * 0.16);
+      const opacity = Math.max(0, Math.min(1, bottom / fadeDistance));
+      text.style.setProperty("--top-fade", String(opacity));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(updateFade);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    updateFade();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
 
   return (
     <section
       ref={ref}
+      data-zoom-cue={zoomCue}
+      data-map-cue={mapCue}
       style={{
         position: "relative",
-        height: "100vh",
+        background: blackBackground ? "#000" : undefined,
+        minHeight: zoomCue === "start" ? "150vh" : "100vh",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         textAlign: "center",
-        padding: "0 96px",
+        padding: "40px clamp(18px, 6vw, 96px)",
       }}
     >
       <div
+        ref={textRef}
+        className={isCaseStudy ? "park-story-text" : undefined}
         style={{
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          opacity: inView ? 1 : 0,
+          opacity: inView ? "var(--top-fade, 1)" : 0,
           transform: inView ? "translateY(0)" : "translateY(24px)",
-          transition: "opacity 700ms ease, transform 700ms ease",
+          transition: "opacity 120ms linear, transform 700ms ease",
         }}
       >
-        <p style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.35, color: "#fff", maxWidth: 820, margin: 0 }}>
+        {headline && <p className={zoomCue === "start" ? "opening-story-headline" : undefined} style={{ fontSize: zoomCue === "start" ? undefined : "clamp(24px, 4vw, 34px)", fontWeight: 700, lineHeight: 1.35, color: "#fff", maxWidth: zoomCue === "start" ? "100%" : 820, margin: 0 }}>
           {headline}
-        </p>
-        {body && <p style={{ fontSize: 19, lineHeight: 1.6, color: "#fff", maxWidth: 680, marginTop: 24 }}>{body}</p>}
+        </p>}
+        {body && !bodyImage && <p className={zoomCue === "end" ? "supporting-story-headline" : undefined} style={{ fontSize: zoomCue === "end" ? undefined : "clamp(16px, 2.2vw, 19px)", fontWeight: zoomCue === "end" ? 700 : undefined, lineHeight: zoomCue === "end" ? 1.35 : 1.6, color: "#fff", maxWidth: zoomCue === "end" ? 1200 : 680, marginTop: zoomCue === "end" ? 0 : 24 }}>{isCaseStudy ? <span className="map-text-highlight">{body}</span> : body}</p>}
+
+        {body && bodyImage && (
+          <div className="community-quote-layout">
+            <p style={{ fontSize: "clamp(17px, 2.4vw, 21px)", lineHeight: 1.5, color: "#fff", margin: 0 }}>
+              {body}
+            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={withBasePath(bodyImage)} alt="ParkServe map showing New York City park access" className="community-quote-photo" />
+          </div>
+        )}
+
+        {quote && (
+          <div className={quoteImage ? "community-quote-layout" : undefined}>
+          <figure style={{ marginTop: 32, maxWidth: 580, color: "#fff" }}>
+            <blockquote style={{ fontSize: "clamp(17px, 2.4vw, 21px)", fontStyle: "italic", lineHeight: 1.5 }}>
+              “{quote.text}”
+            </blockquote>
+            <figcaption style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: "#ccc" }}>
+              — {quote.speaker}, speaking to <cite>{quote.source}</cite>, {quote.year}
+            </figcaption>
+          </figure>
+          {quoteImage && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={withBasePath(quoteImage)} alt="Flushing Meadows Corona Park" className="community-quote-photo" />
+          )}
+          </div>
+        )}
 
         {isLast && (
           <Link href="/explore" style={{ marginTop: 40 }}>
@@ -258,8 +336,33 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {STORY_STEPS.map((s, i) => (
-        <StorySection key={i} headline={s.headline} body={s.body} isLast={i === STORY_STEPS.length - 1} />
+      <StoryMap>
+        <StorySection headline={STORY_STEPS[0].headline} body={null} zoomCue="start" />
+        <StorySection headline="" body={STORY_STEPS[0].body} zoomCue="end" />
+        <StorySection
+          headline=""
+          isCaseStudy
+          mapCue="tournament"
+          body="Every summer, public spaces across Manhattan’s Chinatown and the Lower East Side become volleyball courts for the New York Mini tournament. In 2026, the event brought together more than 1,100 athletes competing on 17 courts, demonstrating a collective effort to temporarily adapt public spaces for organized sports."
+        />
+        <div aria-hidden="true" style={{ height: "60vh" }} />
+        <StorySection
+          headline=""
+          isCaseStudy
+          body={
+            <>
+              Similar transformations also happen informally. At Evergreen Park in Ridgewood, Queens, Latino communities have regularly turned an asphalt ballfield into makeshift courts, sometimes setting up dozens of nets for weekend games.
+            </>
+          }
+        />
+        <div aria-hidden="true" style={{ height: "25vh" }} />
+      </StoryMap>
+      <StorySection headline={STORY_STEPS[1].headline} body={null} blackBackground />
+      <StorySection headline="" body={null} quote={STORY_STEPS[1].quote} quoteImage="/imgs/CoronaPark.avif" blackBackground />
+      <StorySection headline={STORY_STEPS[2].headline} body={null} blackBackground />
+      <StorySection headline="" body={STORY_STEPS[2].body} bodyImage="/imgs/Parkserve.png" blackBackground />
+      {STORY_STEPS.slice(3).map((s, i) => (
+        <StorySection key={i} {...s} blackBackground isLast={i === STORY_STEPS.length - 4} />
       ))}
     </div>
   );
