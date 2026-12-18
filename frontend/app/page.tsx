@@ -164,12 +164,15 @@ const STORY_STEPS: StoryStep[] = [
     headline: "But how far do New Yorkers have to travel to find these spaces?",
     body: (
       <>
-        According to{" "}
+        Initiatives like the Trust for Public Land’s{" "}
         <a href="https://www.tpl.org/city/new-york-new-york" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>
           ParkServe
         </a>
-        , 99% of New Yorkers live within a 10-minute walk of a park. That figure doesn’t tell us how long it takes
-        to reach a soccer field or volleyball court.
+        {" "}have helped measure park accessibility and evaluate urban park systems. 
+        According to them, 99% of New York City residents live within a 10-minute walk of a public park.
+        <br /><br />
+        However, this figure offers a limited picture of access to specific recreational sports facilities, 
+        which are equally important to residents’ well-being.
       </>
     ),
   },
