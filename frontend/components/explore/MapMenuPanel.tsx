@@ -102,6 +102,7 @@ export function DropdownField<T extends string>({
     <div ref={rootRef} style={{ padding: `0 ${horizontalPadding}px`, position: "relative" }}>
       <div
         role="button"
+        aria-expanded={open}
         tabIndex={0}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
@@ -155,13 +156,13 @@ export function DropdownField<T extends string>({
               subtle to read as a deliberate indent at this font size.
               Reported live, 2026-10-08 ("I didn't see a space in front of
               each option"). */}
-          <div onClick={() => pick(null)} style={{ padding: "5px 0 5px 8px", fontSize: 13, color: "#fff", cursor: "pointer" }}>
+          <button type="button" onClick={() => pick(null)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: 0, fontFamily: "inherit", fontWeight: "inherit", padding: "5px 0 5px 8px", fontSize: 13, color: "#fff", cursor: "pointer" }}>
             {placeholder}
-          </div>
+          </button>
           {options.map((o) => (
-            <div key={o.value} onClick={() => pick(o.value)} style={{ padding: "5px 0 5px 8px", fontSize: 13, color: "#fff", cursor: "pointer" }}>
+            <button type="button" key={o.value} onClick={() => pick(o.value)} style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: 0, fontFamily: "inherit", fontWeight: "inherit", padding: "5px 0 5px 8px", fontSize: 13, color: "#fff", cursor: "pointer" }}>
               {o.label}
-            </div>
+            </button>
           ))}
         </div>
         </div>

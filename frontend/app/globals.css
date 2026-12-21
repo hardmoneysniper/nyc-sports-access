@@ -246,3 +246,21 @@ a {
   .community-quote-layout { grid-template-columns: 1fr; }
   .community-quote-photo { max-height: 45vh; }
 }
+
+.statement-button {
+  color: #fff;
+  background: transparent;
+  border: 1px solid #fff;
+  border-radius: 6px;
+  padding: 16px 36px;
+  cursor: pointer;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.statement-button:disabled {
+  cursor: wait;
+}

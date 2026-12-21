@@ -177,8 +177,8 @@ const STORY_STEPS: StoryStep[] = [
     ),
   },
   {
-    headline: "We wanted to understand how access varies across the city.",
-    body: "For six different sports, we estimated the average time it takes to reach the nearest public field or court on foot or by public transit in each NYC neighborhood.",
+    headline: "How does access to public recreation vary across the city?",
+    body: "We measured access to public facilities for 18 sports across New York City on foot and by public transportation, and visualized the results through an interactive citywide map that allows users to compare sports access with demographic data.",
   },
 ];
 
@@ -196,6 +196,7 @@ const STORY_STEPS: StoryStep[] = [
 function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, mapCue, blackBackground, quoteImage, bodyImage }: StoryStep & { isLast?: boolean; zoomCue?: "start" | "end"; isCaseStudy?: boolean; mapCue?: string; blackBackground?: boolean; quoteImage?: string; bodyImage?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(false);
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
@@ -216,6 +217,9 @@ function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, map
       const fadeDistance = Math.min(140, window.innerHeight * 0.16);
       const opacity = Math.max(0, Math.min(1, bottom / fadeDistance));
       text.style.setProperty("--top-fade", String(opacity));
+      if (isLast && ref.current) {
+        setAtEnd(ref.current.getBoundingClientRect().bottom <= window.innerHeight + 1);
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(updateFade);
@@ -228,7 +232,7 @@ function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, map
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [isLast]);
 
   return (
     <section
@@ -247,6 +251,20 @@ function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, map
         padding: "40px clamp(18px, 6vw, 96px)",
       }}
     >
+      {isLast && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            pointerEvents: "none",
+            background: `url(${withBasePath("/imgs/travel-time-volleyball.webp")}) center / cover no-repeat`,
+            opacity: atEnd ? 0.12 : 0,
+            transition: atEnd ? "opacity 1s ease" : "opacity 250ms ease",
+            maskImage: "linear-gradient(transparent, black 18%, black 88%, transparent)",
+          }}
+        />
+      )}
       <div
         ref={textRef}
         className={isCaseStudy ? "park-story-text" : undefined}
@@ -262,7 +280,7 @@ function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, map
         {headline && <p className={zoomCue === "start" ? "opening-story-headline" : undefined} style={{ fontSize: zoomCue === "start" ? undefined : "clamp(24px, 4vw, 34px)", fontWeight: 700, lineHeight: 1.35, color: "#fff", maxWidth: zoomCue === "start" ? "100%" : 820, margin: 0 }}>
           {headline}
         </p>}
-        {body && !bodyImage && <p className={zoomCue === "end" ? "supporting-story-headline" : undefined} style={{ fontSize: zoomCue === "end" ? undefined : "clamp(16px, 2.2vw, 19px)", fontWeight: zoomCue === "end" ? 700 : undefined, lineHeight: zoomCue === "end" ? 1.35 : 1.6, color: "#fff", maxWidth: zoomCue === "end" ? 1200 : 680, marginTop: zoomCue === "end" ? 0 : 24 }}>{isCaseStudy ? <span className="map-text-highlight">{body}</span> : body}</p>}
+        {body && !bodyImage && <p className={zoomCue === "end" ? "supporting-story-headline" : undefined} style={{ fontSize: zoomCue === "end" ? undefined : "clamp(16px, 2.2vw, 19px)", fontWeight: zoomCue === "end" ? 700 : undefined, lineHeight: zoomCue === "end" ? 1.35 : 1.6, color: "#fff", maxWidth: zoomCue === "end" ? 1200 : isLast ? 780 : 680, textWrap: isLast ? "balance" : undefined, marginTop: zoomCue === "end" ? 0 : 24 }}>{isCaseStudy ? <span className="map-text-highlight">{body}</span> : body}</p>}
 
         {body && bodyImage && (
           <div className="community-quote-layout">
@@ -293,18 +311,8 @@ function StorySection({ headline, body, quote, isLast, zoomCue, isCaseStudy, map
 
         {isLast && (
           <Link href="/explore" style={{ marginTop: 40 }}>
-            <button
-              style={{
-                color: "#fff",
-                background: "transparent",
-                border: "1px solid #fff",
-                borderRadius: 6,
-                padding: "16px 36px",
-                cursor: "pointer",
-                textAlign: "center",
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: 1 }}>EXPLORE NYC&apos;S SPORTS ACCESS</span>
+            <button className="statement-button">
+              EXPLORE NYC&apos;S SPORTS ACCESS
             </button>
           </Link>
         )}

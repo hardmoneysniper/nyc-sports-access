@@ -3,7 +3,7 @@
 // The foldable catalog that pops out from the left when "Show Menu" is
 // clicked (per 2B.png) -- NOT a second vertical-rail sidebar. Lives next
 // to MapPageSidebar (the real Data/About/Methodology rail, unchanged) and
-// lists the 3 methodology sections as plain clickable rows; the selected
+// lists the Learn More sections as plain clickable rows; the selected
 // row's content renders in the main content area to the right, same as
 // before. Width matches 2B.png's catalog panel proportions. Per project
 // owner instruction, 2026-10-05.
@@ -17,7 +17,7 @@
 // the collapse animation, since the button needed overflow:visible to
 // stay on screen while closed, which then let the whole item list bleed
 // out unclipped too.)
-export type MethodologyTab = "travel-time" | "burden-score" | "data-source";
+export type MethodologyTab = "travel-time" | "burden-score" | "data-source" | "suggestions";
 
 // 20% narrower than the original 360. Per project owner instruction,
 // 2026-10-08.
@@ -27,6 +27,7 @@ const ITEMS: { id: MethodologyTab; label: string }[] = [
   { id: "travel-time", label: "Travel Time" },
   { id: "burden-score", label: "Burden Score" },
   { id: "data-source", label: "Data Source" },
+  { id: "suggestions", label: "Suggestion" },
 ];
 
 export default function MethodologyMenuPanel({
