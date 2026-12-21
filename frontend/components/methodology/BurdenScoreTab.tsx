@@ -125,8 +125,8 @@ export default function BurdenScoreTab() {
 
       <Prose>
         Our score identifies neighborhoods where residents face longer trips to public sports facilities than
-        expected for their population density, especially when those gaps affect many people. We calculate the score
-        separately for each sport and travel mode.
+        expected for their population density, especially when those gaps affect many people. The score is one
+        example of how our data can be used to quantify disparities in access to public sports facilities.
       </Prose>
 
       {!data && <p style={{ color: "#777", marginTop: 40 }}>Loading data…</p>}

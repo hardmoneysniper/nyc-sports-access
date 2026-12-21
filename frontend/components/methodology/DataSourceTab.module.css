@@ -1,0 +1,29 @@
+.table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.table th,
+.table td {
+  padding: 16px 18px;
+  border: 1px solid #444;
+}
+
+.table td:last-child {
+  color: #ccc;
+}
+
+.table a {
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.table a:hover,
+.table a:focus-visible {
+  color: #bdd7e7;
+}
